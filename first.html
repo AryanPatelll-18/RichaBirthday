@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our First Photo</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Dancing+Script:wght@400..700&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: black;
+            color: white;
+            font-family: 'Dancing Script', cursive;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* The initially centered huge title */
+        #centered-title {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            white-space: nowrap;
+            opacity: 0;
+            z-index: 100;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+        }
+
+        /* The two-column layout */
+        .container {
+            display: flex;
+            width: 100vw;
+            min-height: 100vh;
+            padding: 5rem 4rem;
+            box-sizing: border-box;
+        }
+
+        /* Left side for the text */
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding-right: 3rem;
+        }
+
+        /* Right side for the image */
+        .right-panel {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* The placeholder title where the animated title will land */
+        #flow-title {
+            font-size: 3.5rem;
+            margin-bottom: 2rem;
+            margin-top: 0;
+            opacity: 0;
+        }
+
+        /* The paragraph below the title */
+        #happy-message {
+            font-family: 'Caveat', cursive;
+            font-size: 1.2rem;
+            line-height: 1.5;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(20px);
+            color: #ddd;
+        }
+
+        /* The bordered image */
+        #memory-image {
+            max-width: 90%;
+            max-height: 70vh;
+            border: 8px solid white;
+            border-radius: 5px;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.15);
+            opacity: 0;
+            transform: translateX(50px) rotate(4deg);
+        }
+
+        /* The next button */
+        #next-btn {
+            position: fixed;
+            bottom: 2rem;
+            right: 3rem;
+            padding: 1rem 2.5rem;
+            font-size: 1.2rem;
+            color: white;
+            text-decoration: none;
+            border: 1px solid white;
+            border-radius: 50px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            z-index: 50;
+        }
+
+        #next-btn:hover {
+            background-color: white;
+            color: black;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                padding: 2rem;
+            }
+
+            .left-panel {
+                padding-right: 0;
+                margin-bottom: 3rem;
+            }
+
+            #centered-title {
+                font-size: 2.5rem;
+            }
+
+            #flow-title {
+                font-size: 2rem;
+            }
+
+            #memory-image {
+                transform: translateY(30px) rotate(4deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- This starts exactly in the center -->
+    <div id="centered-title">Do you remember our first proper photo?</div>
+
+    <div class="container">
+        <div class="left-panel">
+            <!-- This is where the title will shrink and move to -->
+            <h1 id="flow-title">Do you remember our first proper photo?</h1>
+
+            <!-- This is the paragraph for your happy message -->
+            <p id="happy-message">
+                Our most awkward photo is def this😭😭, but also one of the best things that happened after covid. I
+                still love this photo 💖, this photo made me so happy it actually made me want to go to school just to
+                see you😊.
+            </p>
+        </div>
+        <div class="right-panel">
+            <!-- The right side image -->
+            <img src="./timeline-images/first-photo.jpeg" alt="Our First Photo" id="memory-image">
+        </div>
+    </div>
+
+    <!-- The Next Button -->
+    <a href="second.html" id="next-btn">Next &rarr;</a>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script>
+        window.addEventListener('load', () => {
+            const tl = gsap.timeline();
+            
+            const centeredTitle = document.getElementById('centered-title');
+            const titleText = centeredTitle.textContent;
+            centeredTitle.textContent = "";
+            gsap.set(centeredTitle, { opacity: 1 });
+            
+            const proxy = { length: 0 };
+
+            // 1. Type out the centered title
+            tl.to(proxy, {
+                length: titleText.length,
+                duration: 2,
+                ease: "none",
+                onUpdate: () => {
+                    centeredTitle.textContent = titleText.substring(0, Math.round(proxy.length));
+                }
+            })
+                // 2. Pause so it can be read in the center
+                .to({}, { duration: 1.5 })
+                // 3. Move and shrink it to the top left position
+                .to('#centered-title', {
+                    top: () => document.getElementById('flow-title').getBoundingClientRect().top,
+                    left: () => document.getElementById('flow-title').getBoundingClientRect().left,
+                    xPercent: 0,
+                    yPercent: 0,
+                    transform: 'translate(0, 0)',
+                    fontSize: '3.5rem',
+                    duration: 1.5,
+                    ease: 'power3.inOut',
+                    onComplete: () => {
+                        // Swap the animated title with the document flow title
+                        document.getElementById('centered-title').style.display = 'none';
+                        document.getElementById('flow-title').style.opacity = 1;
+
+                        // Prepare the typing effect
+                        const msgEl = document.getElementById('happy-message');
+                        const fullText = msgEl.textContent.trim();
+                        msgEl.textContent = ''; // Clear it out
+                        
+                        // 4. Animate the image and next button, while starting the typing effect
+                        const tl2 = gsap.timeline();
+                        
+                        // Show the message container instantly so we can see the text type out
+                        gsap.to('#happy-message', { opacity: 1, y: 0, duration: 0.5 });
+                        
+                        // Custom typing effect
+                        let charIndex = 0;
+                        function typeMessage() {
+                            if (charIndex < fullText.length) {
+                                msgEl.textContent += fullText.charAt(charIndex);
+                                charIndex++;
+                                setTimeout(typeMessage, 35); // 35ms per character
+                            }
+                        }
+                        typeMessage(); // Start typing immediately
+                        
+                        tl2.to('#memory-image', {
+                                opacity: 1,
+                                x: 0,
+                                rotation: -2, // A slight aesthetic tilt
+                                duration: 1.5,
+                                ease: "back.out(1.2)"
+                            })
+                            .to('#next-btn', {
+                                opacity: 1,
+                                y: 0,
+                                duration: 1
+                            }, "-=0.5");
+                    }
+                });
+        });
+    </script>
+</body>
+
+</html>

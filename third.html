@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>More Memories</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Dancing+Script:wght@400..700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            background-attachment: fixed;
+            color: #fcf9f2;
+            font-family: 'Dancing Script', cursive;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* ── Ambient Background ── */
+        #ambient-background {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .ambient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.25;
+            mix-blend-mode: screen;
+        }
+        .ambient-star {
+            position: absolute;
+            font-size: 2rem;
+            opacity: 0.6;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.8));
+        }
+
+        /* ── Lavender Dark Overlay ── */
+        #lavender-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(12, 6, 22, 0.93);
+            opacity: 0;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* ── Intro Scene ── */
+        #scene-intro {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+        }
+        .main-text {
+            font-size: 4rem;
+            line-height: 1.6;
+            opacity: 0;
+            text-shadow: 0 0 20px rgba(255,255,255,0.4);
+            max-width: 800px;
+            margin-bottom: 2rem;
+        }
+        .sub-text {
+            font-family: 'Caveat', cursive;
+            font-size: 2.5rem;
+            color: #d8b4fe;
+            opacity: 0;
+        }
+
+        /* ── Smile Scene ── */
+        #scene-smile {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            /* flex: centers the title in the exact middle */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Title sits naturally at true center via flexbox — no manual transforms */
+        .smile-title {
+            font-family: 'Dancing Script', cursive;
+            font-size: 5.5rem;
+            color: #ffb6c1;
+            text-shadow: 0 0 30px rgba(255,182,193,0.9), 0 0 60px rgba(255,182,193,0.4);
+            opacity: 0;
+            z-index: 30;
+            position: relative; /* stays in flex flow */
+            white-space: nowrap;
+        }
+
+        /*
+         * Photo container is a ZERO-SIZE anchor pinned to the exact screen center.
+         * Each image is offset in px from that center anchor so the ring
+         * hugs the title tightly. GSAP only controls scale/rotation/opacity.
+         */
+        .photo-container {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 0; height: 0;
+            z-index: 22;
+        }
+
+        .smile-img {
+            position: absolute;
+            width: 150px;
+            height: 210px;
+            object-fit: cover;
+            border: 4px solid rgba(255,255,255,0.9);
+            border-radius: 10px;
+            box-shadow:
+                0 4px 8px  rgba(0,0,0,0.45),
+                0 14px 28px rgba(0,0,0,0.65),
+                0 28px 56px rgba(0,0,0,0.35),
+                0 0 22px    rgba(216,180,254,0.18);
+            opacity: 0;
+        }
+
+        /*
+         * Offsets from center (0,0).
+         * Half-image offsets: w/2=75px, h/2=105px applied so the image
+         * CENTRE lands at the listed coordinate, not its top-left corner.
+         *
+         *  pos-1: top-left     (-260, -220)   image TL = (-335, -325)
+         *  pos-2: top-center   (  0,  -230)   image TL = ( -75, -335)
+         *  pos-3: top-right    (+260, -220)   image TL = (+185, -325)
+         *  pos-4: bottom-left  (-260, +200)   image TL = (-335,  +95)
+         *  pos-5: bottom-center(  0,  +210)   image TL = ( -75, +105)
+         *  pos-6: bottom-right (+260, +200)   image TL = (+185,  +95)
+         */
+        .img-pos-1 { top: -325px; left: -335px; }
+        .img-pos-2 { top: -335px; left:  -75px; }
+        .img-pos-3 { top: -325px; left:  185px; }
+        .img-pos-4 { top:   95px; left: -335px; }
+        .img-pos-5 { top:  105px; left:  -75px; }
+        .img-pos-6 { top:   95px; left:  185px; }
+
+        @media (max-width: 900px) {
+            .smile-img  { width: 115px; height: 161px; }
+            .img-pos-1  { top: -248px; left: -255px; }
+            .img-pos-2  { top: -258px; left:  -57px; }
+            .img-pos-3  { top: -248px; left:  140px; }
+            .img-pos-4  { top:   70px; left: -255px; }
+            .img-pos-5  { top:   80px; left:  -57px; }
+            .img-pos-6  { top:   70px; left:  140px; }
+        }
+
+        @media (max-width: 600px) {
+            .smile-title { font-size: 3rem; }
+            .main-text   { font-size: 2.4rem; }
+            .sub-text    { font-size: 1.7rem; }
+            .smile-img   { width:  88px; height: 123px; }
+            .img-pos-1   { top: -188px; left: -196px; }
+            .img-pos-2   { top: -195px; left:  -44px; }
+            .img-pos-3   { top: -188px; left:  108px; }
+            .img-pos-4   { top:   50px; left: -196px; }
+            .img-pos-5   { top:   57px; left:  -44px; }
+            .img-pos-6   { top:   50px; left:  108px; }
+        }
+
+        /* ── Goofy Scene ── */
+        #scene-goofy {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .goofy-title-wrapper {
+            /* position:fixed in root stacking context so it's always above the canvas */
+            position: fixed;
+            z-index: 100;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: transparent;
+            padding: 2rem 4rem;
+            border-radius: 20px;
+            opacity: 0;
+        }
+
+        .goofy-title {
+            font-family: 'Dancing Script', cursive;
+            font-size: 5rem;
+            color: #ffb6c1;
+            text-shadow: 0 0 30px rgba(255,182,193,0.9), 0 0 60px rgba(255,182,193,0.4);
+            text-align: center;
+        }
+
+        /* Canvas for goofy photos sits behind the title */
+        #goofy-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        /* ── Questions Scene ── */
+        #scene-questions {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .q-text {
+            position: absolute;
+            font-size: 5rem;
+            color: #ffb6c1;
+            text-shadow: 0 0 30px rgba(255,182,193,0.9);
+            text-align: center;
+            opacity: 0;
+        }
+
+        .rf-text {
+            position: absolute;
+            font-size: 4rem;
+            color: #fdfdfd;
+            text-shadow: 0 0 20px rgba(255,255,255,0.6), 0 0 40px rgba(216,180,254,0.4);
+            opacity: 0;
+            /* Start perfectly centered */
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+        }
+
+        .q-twirls {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 6.5rem;
+            color: #ffb6c1;
+            text-shadow: 0 0 40px rgba(255,182,193,1), 0 0 80px rgba(255,182,193,0.5);
+            z-index: 70;
+            opacity: 0;
+            text-align: center;
+            width: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .goofy-title { font-size: 3rem; }
+            .goofy-title-wrapper { padding: 1.5rem 2rem; }
+            .q-text { font-size: 3rem; }
+            .rf-text { font-size: 2.2rem; }
+            .q-twirls { font-size: 3.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ambient-background">
+        <div class="ambient-orb" style="width:400px;height:400px;background:#d8b4fe;top:-10%;left:-10%;"></div>
+        <div class="ambient-orb" style="width:500px;height:500px;background:#9333ea;top:30%;right:-15%;"></div>
+        <div class="ambient-orb" style="width:350px;height:350px;background:#c084fc;top:80%;left:20%;"></div>
+        <div class="ambient-orb" style="width:450px;height:450px;background:#3b82f6;top:50%;left:60%;"></div>
+        <div class="ambient-star" style="top:15%;left:30%;">✨</div>
+        <div class="ambient-star" style="top:45%;left:85%;">✨</div>
+        <div class="ambient-star" style="top:75%;left:15%;">✨</div>
+        <div class="ambient-star" style="top:10%;left:70%;">✨</div>
+        <div class="ambient-star" style="top:60%;left:45%;">✨</div>
+        <div class="ambient-star" style="top:85%;left:75%;">✨</div>
+    </div>
+
+    <!-- Intro Text Scene -->
+    <div id="scene-intro">
+        <div class="main-text" id="main-text">Do you know why I love you??</div>
+        <div class="sub-text"  id="sub-text">Lets seee.......</div>
+    </div>
+
+    <!-- Dark Overlay -->
+    <div id="lavender-overlay"></div>
+
+    <!-- Smile Scene: title in flex center, photos absolutely positioned -->
+    <div id="scene-smile">
+        <h1 class="smile-title" id="smile-title">Your smile???</h1>
+
+        <!-- Zero-size center anchor; images offset outward in CSS -->
+        <div class="photo-container">
+            <img class="smile-img img-pos-1" src="./timeline-images/memory-lane/Smile/first.jpeg"  alt="Smile">
+            <img class="smile-img img-pos-2" src="./timeline-images/memory-lane/Smile/second.jpeg" alt="Smile">
+            <img class="smile-img img-pos-3" src="./timeline-images/memory-lane/Smile/third.jpeg"  alt="Smile">
+            <img class="smile-img img-pos-4" src="./timeline-images/memory-lane/Smile/fourth.jpeg" alt="Smile">
+            <img class="smile-img img-pos-5" src="./timeline-images/memory-lane/Smile/fifth.jpeg"  alt="Smile">
+            <img class="smile-img img-pos-6" src="./timeline-images/memory-lane/Smile/sixth.jpeg"  alt="Smile">
+        </div>
+    </div>
+
+    <!-- Goofy Scene — title only, photos rendered on canvas -->
+    <div id="scene-goofy">
+        <div class="goofy-title-wrapper">
+            <h1 class="goofy-title" id="goofy-title">Your endless goofy photos in my phone??</h1>
+        </div>
+    </div>
+
+    <!-- Questions Scene -->
+    <div id="scene-questions">
+        <div class="q-text q-hmmm">Hmmmmmmmm.....</div>
+        <div class="q-text q-maybe">Maybeee</div>
+        
+        <div id="rapid-fire-container">
+            <div class="rf-text">Your hair???</div>
+            <div class="rf-text">Your eyess???</div>
+            <div class="rf-text">Your cute face???</div>
+            <div class="rf-text">Your Side eye?</div>
+            <div class="rf-text">Your Kind Nature??</div>
+            <div class="rf-text">You being a true friend??</div>
+            <div class="rf-text">Your Laughs??</div>
+            <div class="rf-text">Caring nature?</div>
+            <div class="rf-text">BECAUSE YOU LOVE NAVRATRI??????</div>
+        </div>
+
+        <div class="q-twirls">Endless twirls??????????</div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script>
+        window.addEventListener('load', () => {
+
+            /* Ambient pulse */
+            gsap.to('.ambient-orb', { scale:1.1, opacity:0.4, duration:4, yoyo:true, repeat:-1, stagger:1, ease:"sine.inOut" });
+            gsap.to('.ambient-star', { rotation:360, duration:20, repeat:-1, ease:"linear" });
+
+            /* Fixed tilts per position — small, lovey, never too much */
+            const tilts = [-7, 3, 6, -5, 4, -8];
+
+            /* Fixed float amplitudes — alternating up/down per image */
+            const floatY   = [-10,  8, -9,  7, -11,  9];
+            const floatDur = [3.2, 3.8, 3.5, 4.0, 3.3, 3.7];
+
+            const tl = gsap.timeline();
+
+            /* 1. Intro text in */
+            tl.to('#main-text', { opacity:1, duration:1.5, ease:"power2.inOut", delay:0.5 })
+              .to('#sub-text',  { opacity:1, y:0, duration:1.5, ease:"back.out(1.5)" }, "+=0.3")
+              .to({}, { duration: 2.5 })
+
+              /* 2. Intro text out */
+              .to(['#main-text','#sub-text'], { opacity:0, y:-20, duration:1, stagger:0.1, ease:"power2.in" })
+              .set('#scene-intro', { display:'none' })
+
+              /* 3. Darken the background */
+              .to('#lavender-overlay', { opacity:1, duration:2, ease:"power2.inOut" }, "-=0.4")
+
+              /* 4. Reveal smile scene */
+              .set('#scene-smile', { visibility:'visible' })
+
+              /* 5. Title fades in */
+              .to('#smile-title', { opacity:1, duration:1.2, ease:"power2.out" })
+
+              /* 6. Photos pop in one by one with their fixed tilt */
+              .add(() => {
+                  const imgs = document.querySelectorAll('.smile-img');
+                  imgs.forEach((img, i) => {
+                      gsap.fromTo(img,
+                          { opacity:0, scale:0.4, rotation:0 },
+                          {
+                              opacity: 1,
+                              scale:   1,
+                              rotation: tilts[i],
+                              duration: 1.2,
+                              delay:    i * 0.18,
+                              ease:     "back.out(1.5)"
+                          }
+                      );
+                  });
+              }, "-=0.3")
+
+              /* 7. Gentle continuous float */
+              .add(() => {
+                  const imgs = document.querySelectorAll('.smile-img');
+                  imgs.forEach((img, i) => {
+                      gsap.to(img, {
+                          y:        floatY[i],
+                          duration: floatDur[i],
+                          yoyo:     true,
+                          repeat:   -1,
+                          ease:     "sine.inOut",
+                          rotation: tilts[i] + (i % 2 === 0 ? -2 : 2)
+                      });
+                  });
+                  gsap.to('#smile-title', {
+                      textShadow: "0 0 50px rgba(255,182,193,1), 0 0 100px rgba(255,182,193,0.5)",
+                      duration: 1.8, yoyo: true, repeat: -1, ease: "sine.inOut"
+                  });
+              }, "+=1.2")
+
+              /* 8. Hold for 3 seconds */
+              .to({}, { duration: 3 })
+
+              /* 9. Fade everything out */
+              .to(['#smile-title', '.smile-img'], {
+                  opacity: 0, scale: 0.85,
+                  duration: 1.5, stagger: 0.05, ease: "power2.in"
+              })
+              .set('#scene-smile', { visibility:'hidden' })
+
+              /* ═══════════════════════════════════════════
+                 10. GOOFY SCENE — Canvas-based animation
+                 (same approach as last.html)
+              ═══════════════════════════════════════════ */
+              .set('#scene-goofy', { visibility: 'visible' })
+              .to('.goofy-title-wrapper', { opacity: 1, scale: 1, duration: 1.2, ease: "back.out(1.2)",
+                  /* Override the CSS transform to keep centering while scaling to 1 */
+                  onComplete: () => {
+                      document.querySelector('.goofy-title-wrapper').style.transform = 'translate(-50%, -50%) scale(1)';
+                  }
+              })
+
+              /* Title heartbeat glow */
+              .add(() => {
+                  gsap.to('#goofy-title', {
+                      textShadow: "0 0 50px rgba(255,182,193,1), 0 0 100px rgba(255,182,193,0.5)",
+                      duration: 1.8, yoyo: true, repeat: -1, ease: "sine.inOut"
+                  });
+              })
+
+              /* Spawn canvas photo flow */
+              .add(() => {
+                  spawnGoofyPhotos();
+              }, "+=0.5");
+
+
+            /* ─────────────────────────────────────────────
+               Canvas-based photo flow (inspired by last.html)
+               Photos fly in from behind, fill the screen,
+               have white borders, and stay visible.
+            ───────────────────────────────────────────── */
+            function spawnGoofyPhotos() {
+                const allSrcs = [];
+                for (let n = 1; n <= 22; n++) allSrcs.push(`./timeline-images/memory-lane/Goofy/${n}.jpeg`);
+
+                const isMobile = window.innerWidth <= 768;
+                const IMG_W = isMobile ? 132 : 192;
+                const IMG_H = isMobile ? 174 : 252;
+                const BORDER = 5;
+                const RADIUS = 12;
+                /* Double the photos (repeat each image) so they densely fill the screen */
+                const TOTAL = 44;
+                const ANIM_DURATION = 2.0;
+                const SPAWN_WINDOW  = 4.0;   // 4s so they load much faster
+                const FADE_IN  = 1.0;
+                const MAX_SCALE = 1.0;
+                const MIN_SCALE = 0.05;
+
+                const preRendered = [];
+                let loadedCount = 0;
+
+                allSrcs.forEach((src, idx) => {
+                    const img = new Image();
+                    img.src = src;
+                    const onReady = () => {
+                        const oCanvas = document.createElement('canvas');
+                        const fullW = IMG_W + BORDER * 2;
+                        const fullH = IMG_H + BORDER * 2;
+                        oCanvas.width = fullW;
+                        oCanvas.height = fullH;
+                        const oCtx = oCanvas.getContext('2d');
+
+                        /* White border background */
+                        oCtx.fillStyle = '#fff';
+                        oCtx.beginPath();
+                        if (oCtx.roundRect) {
+                            oCtx.roundRect(0, 0, fullW, fullH, RADIUS);
+                        } else {
+                            oCtx.rect(0, 0, fullW, fullH);
+                        }
+                        oCtx.fill();
+
+                        /* Clip interior for photo */
+                        oCtx.save();
+                        oCtx.beginPath();
+                        if (oCtx.roundRect) {
+                            oCtx.roundRect(BORDER, BORDER, IMG_W, IMG_H, RADIUS - 2);
+                        } else {
+                            oCtx.rect(BORDER, BORDER, IMG_W, IMG_H);
+                        }
+                        oCtx.clip();
+
+                        /* object-fit: cover */
+                        const ratio = Math.max(IMG_W / img.naturalWidth, IMG_H / img.naturalHeight);
+                        const sW = IMG_W / ratio;
+                        const sH = IMG_H / ratio;
+                        const sX = (img.naturalWidth - sW) / 2;
+                        const sY = (img.naturalHeight - sH) / 2;
+                        oCtx.drawImage(img, sX, sY, sW, sH, BORDER, BORDER, IMG_W, IMG_H);
+                        oCtx.restore();
+
+                        preRendered[idx] = oCanvas;
+                        loadedCount++;
+                        if (loadedCount === allSrcs.length) {
+                            startCanvasAnimation();
+                        }
+                    };
+                    if (img.complete && img.naturalWidth > 0) {
+                        onReady();
+                    } else {
+                        img.onload = onReady;
+                    }
+                });
+
+                function startCanvasAnimation() {
+                    const canvas = document.createElement('canvas');
+                    canvas.id = 'goofy-canvas';
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    let W = window.innerWidth;
+                    let H = window.innerHeight;
+                    canvas.width = W * dpr;
+                    canvas.height = H * dpr;
+                    canvas.style.width = W + 'px';
+                    canvas.style.height = H + 'px';
+                    document.body.appendChild(canvas);
+                    const ctx = canvas.getContext('2d', { alpha: true });
+                    ctx.scale(dpr, dpr);
+
+                    window.addEventListener('resize', () => {
+                        W = window.innerWidth;
+                        H = window.innerHeight;
+                        canvas.width = W * dpr;
+                        canvas.height = H * dpr;
+                        canvas.style.width = W + 'px';
+                        canvas.style.height = H + 'px';
+                        ctx.scale(dpr, dpr);
+                    });
+
+                    const fullW = IMG_W + BORDER * 2;
+                    const fullH = IMG_H + BORDER * 2;
+                    const photoX = new Float64Array(TOTAL);
+                    const photoY = new Float64Array(TOTAL);
+                    const photoSpawn = new Float64Array(TOTAL);
+                    const photoImg = new Uint8Array(TOTAL);
+                    const photoRot = new Float64Array(TOTAL);
+
+                    const staggerDelay = SPAWN_WINDOW / TOTAL;
+
+                    /*
+                     * RANDOMIZED PLACEMENT that still covers the whole screen:
+                     * 1. Create a loose grid (7 cols × 7 rows ≈ 49 cells for 44 photos)
+                     * 2. Shuffle cells so photos don't appear in row order
+                     * 3. Each photo gets placed at its cell center + HEAVY jitter (0.8×cell)
+                     * This guarantees full coverage with a truly scattered look.
+                     */
+                    const cols = 7;
+                    const rows = 7;
+                    const cellW = W / cols;
+                    const cellH = H / rows;
+
+                    /* Build & shuffle cell indices */
+                    const cells = [];
+                    for (let r = 0; r < rows; r++) {
+                        for (let c = 0; c < cols; c++) {
+                            cells.push({ c, r });
+                        }
+                    }
+                    /* Fisher-Yates shuffle */
+                    for (let j = cells.length - 1; j > 0; j--) {
+                        const k = Math.floor(Math.random() * (j + 1));
+                        [cells[j], cells[k]] = [cells[k], cells[j]];
+                    }
+
+                    for (let n = 0; n < TOTAL; n++) {
+                        const cell = cells[n % cells.length];
+                        /* Heavy jitter — up to ±40% of cell size */
+                        photoX[n] = cellW * cell.c + cellW / 2 + (Math.random() - 0.5) * cellW * 0.8;
+                        photoY[n] = cellH * cell.r + cellH / 2 + (Math.random() - 0.5) * cellH * 0.8;
+                        /* Clamp to screen edges so nothing is fully off-screen */
+                        photoX[n] = Math.max(fullW / 2, Math.min(W - fullW / 2, photoX[n]));
+                        photoY[n] = Math.max(fullH / 2, Math.min(H - fullH / 2, photoY[n]));
+                        photoSpawn[n] = n * staggerDelay;
+                        photoImg[n] = n % allSrcs.length;
+                        photoRot[n] = (Math.random() - 0.5) * 0.5;  // ≈ ±14° for more variety
+                    }
+
+                    /* Also shuffle which image goes where */
+                    for (let j = TOTAL - 1; j > 0; j--) {
+                        const k = Math.floor(Math.random() * (j + 1));
+                        const tmp = photoImg[j]; photoImg[j] = photoImg[k]; photoImg[k] = tmp;
+                    }
+
+                    const startTime = performance.now() / 1000;
+                    let animFrameId;
+                    /* Track which photos have finished flying in (opacity = 1, scale = final) */
+                    const settled = new Float64Array(TOTAL); // 0 = not settled, stores final opacity
+
+                    function render() {
+                        const now = performance.now() / 1000 - startTime;
+                        ctx.clearRect(0, 0, W, H);
+
+                        for (let n = 0; n < TOTAL; n++) {
+                            const spawn = photoSpawn[n];
+                            const elapsed = now - spawn;
+
+                            if (elapsed < 0) continue; // not yet spawned
+
+                            let alpha, scale;
+
+                            if (elapsed < ANIM_DURATION) {
+                                /* Still animating in */
+                                const t = elapsed / ANIM_DURATION;
+                                alpha = Math.min(1, elapsed / FADE_IN);
+                                scale = MIN_SCALE + (MAX_SCALE - MIN_SCALE) * (1 - Math.pow(1 - t, 3)); // easeOutCubic
+                            } else {
+                                /* Settled — stays on screen at full size */
+                                alpha = 1;
+                                scale = MAX_SCALE;
+                            }
+
+                            const drawW = fullW * scale;
+                            const drawH = fullH * scale;
+
+                            ctx.save();
+                            ctx.globalAlpha = alpha;
+                            ctx.translate(photoX[n], photoY[n]);
+                            ctx.rotate(photoRot[n]);
+                            /* Add subtle shadow for depth */
+                            ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                            ctx.shadowBlur = 15 * scale;
+                            ctx.shadowOffsetY = 5 * scale;
+                            ctx.drawImage(
+                                preRendered[photoImg[n]],
+                                -drawW / 2,
+                                -drawH / 2,
+                                drawW,
+                                drawH
+                            );
+                            ctx.restore();
+                        }
+
+                        ctx.globalAlpha = 1;
+                        animFrameId = requestAnimationFrame(render);
+                    }
+
+                    animFrameId = requestAnimationFrame(render);
+
+                    /* After all photos have settled + 3s viewing, fade out the scene */
+                    const totalTime = SPAWN_WINDOW + ANIM_DURATION + 3;
+                    setTimeout(() => {
+                        /* Fade out the canvas */
+                        gsap.to(canvas, { opacity: 0, duration: 2, ease: "power2.in" });
+                        gsap.to('.goofy-title-wrapper', {
+                            opacity: 0, scale: 0.85,
+                            duration: 2, ease: "power2.in",
+                            onComplete: () => {
+                                cancelAnimationFrame(animFrameId);
+                                canvas.remove();
+                                document.getElementById('scene-goofy').style.visibility = 'hidden';
+                                
+                                /* Trigger the next scene */
+                                startQuestionsScene();
+                            }
+                        });
+                    }, totalTime * 1000);
+                }
+            }
+
+            /* ─────────────────────────────────────────────
+               QUESTIONS & TWIRLS SCENE
+            ───────────────────────────────────────────── */
+            function startQuestionsScene() {
+                const qScene = document.getElementById('scene-questions');
+                qScene.style.visibility = 'visible';
+
+                const qTl = gsap.timeline();
+
+                // 1. Hmmmmmmmm.....
+                qTl.to('.q-hmmm', { opacity: 1, duration: 1.5, scale: 1.1, ease: "power2.out" })
+                   .to({}, { duration: 1 })
+                   .to('.q-hmmm', { opacity: 0, duration: 1, scale: 1.2, ease: "power2.in" })
+                // 2. Maybeee
+                   .to('.q-maybe', { opacity: 1, duration: 1.5, scale: 1.1, ease: "power2.out" })
+                   .to({}, { duration: 1 })
+                   .to('.q-maybe', { opacity: 0, duration: 1, scale: 1.2, ease: "power2.in" })
+                // 3. Rapid fire questions
+                   .add(startRapidFire);
+            }
+
+            function startRapidFire() {
+                const rfTexts = document.querySelectorAll('.rf-text');
+                const MAX_ON_SCREEN = 5;
+                let activeTexts = []; // keep track of texts currently on screen
+
+                let delayOffset = 0;
+                rfTexts.forEach((el, index) => {
+                    // center appear
+                    gsap.to(el, {
+                        opacity: 1,
+                        scale: 1.2,
+                        duration: 0.4,
+                        delay: delayOffset,
+                        ease: "back.out(1.5)",
+                        onStart: () => {
+                            // If we already have MAX_ON_SCREEN, fade out the oldest one
+                            if (activeTexts.length >= MAX_ON_SCREEN) {
+                                const oldest = activeTexts.shift();
+                                gsap.to(oldest, { opacity: 0, scale: 0.5, duration: 0.4 });
+                            }
+                            activeTexts.push(el);
+                        },
+                        onComplete: () => {
+                            // Move to assigned fixed location after a brief pause
+                            const pts = [
+                                {x: -25, y: -25, r: -10},
+                                {x:  25, y: -20, r:  12},
+                                {x: -30, y:   5, r:   8},
+                                {x:  30, y:  10, r: -15},
+                                {x: -20, y:  30, r:  -5},
+                                {x:  20, y:  25, r:  10},
+                                {x: -15, y: -15, r: -12},
+                                {x:  15, y: -10, r:   5},
+                                {x:   0, y:  25, r:  -8}
+                            ];
+                            const pt = pts[index % pts.length];
+                            const randX = pt.x;
+                            const randY = pt.y;
+                            const randRot = pt.r;
+                            
+                            gsap.to(el, {
+                                x: randX + 'vw',
+                                y: randY + 'vh',
+                                rotation: randRot,
+                                scale: 0.85,
+                                opacity: 0.7,
+                                duration: 0.5,
+                                delay: 0.3,
+                                ease: "power2.inOut"
+                            });
+                        }
+                    });
+
+                    delayOffset += 1.2; // time between questions
+                });
+
+                // 4. After all rapid fire texts are shown, fade them out and show Endless twirls
+                setTimeout(() => {
+                    gsap.to(activeTexts, { opacity: 0, scale: 0.5, duration: 1, stagger: 0.1 });
+                    
+                    gsap.to('.q-twirls', { opacity: 1, scale: 1.1, duration: 1.5, delay: 1, ease: "back.out(1.2)" });
+                    
+                    // Add heartbeat glow to twirls text
+                    gsap.to('.q-twirls', {
+                        textShadow: "0 0 60px rgba(255,182,193,1), 0 0 100px rgba(255,182,193,0.8)",
+                        duration: 1.8, yoyo: true, repeat: -1, ease: "sine.inOut", delay: 2.5
+                    });
+
+                    // Start Twirls image flow
+                    setTimeout(spawnTwirlsPhotos, 2500);
+
+                }, delayOffset * 1000 + 1500);
+            }
+
+            function spawnTwirlsPhotos() {
+                const allSrcs = [];
+                for (let n = 1; n <= 19; n++) allSrcs.push(`./timeline-images/memory-lane/Twirls/${n}.jpeg`);
+
+                const isMobile = window.innerWidth <= 768;
+                const IMG_W = isMobile ? 140 : 200;
+                const IMG_H = isMobile ? 180 : 260;
+                const BORDER = 6;
+                const RADIUS = 15;
+                const TOTAL = 38; // 19 images * 2
+                const ANIM_DURATION = 2.0;   // fast fly-in
+                const SPAWN_WINDOW  = 3.0;   // 3s continuous fast spawn
+                const FADE_IN  = 0.5;
+                const MAX_SCALE = 1.0;
+                const MIN_SCALE = 0.05;
+
+                const preRendered = [];
+                let loadedCount = 0;
+
+                allSrcs.forEach((src, idx) => {
+                    const img = new Image();
+                    img.src = src;
+                    const onReady = () => {
+                        const oCanvas = document.createElement('canvas');
+                        const fullW = IMG_W + BORDER * 2;
+                        const fullH = IMG_H + BORDER * 2;
+                        oCanvas.width = fullW;
+                        oCanvas.height = fullH;
+                        const oCtx = oCanvas.getContext('2d');
+
+                        oCtx.fillStyle = '#fff';
+                        oCtx.beginPath();
+                        if (oCtx.roundRect) oCtx.roundRect(0, 0, fullW, fullH, RADIUS);
+                        else oCtx.rect(0, 0, fullW, fullH);
+                        oCtx.fill();
+
+                        oCtx.save();
+                        oCtx.beginPath();
+                        if (oCtx.roundRect) oCtx.roundRect(BORDER, BORDER, IMG_W, IMG_H, RADIUS - 2);
+                        else oCtx.rect(BORDER, BORDER, IMG_W, IMG_H);
+                        oCtx.clip();
+
+                        const ratio = Math.max(IMG_W / img.naturalWidth, IMG_H / img.naturalHeight);
+                        const sW = IMG_W / ratio;
+                        const sH = IMG_H / ratio;
+                        const sX = (img.naturalWidth - sW) / 2;
+                        const sY = (img.naturalHeight - sH) / 2;
+                        oCtx.drawImage(img, sX, sY, sW, sH, BORDER, BORDER, IMG_W, IMG_H);
+                        oCtx.restore();
+
+                        preRendered[idx] = oCanvas;
+                        loadedCount++;
+                        if (loadedCount === allSrcs.length) {
+                            startCanvasAnimation();
+                        }
+                    };
+                    if (img.complete && img.naturalWidth > 0) onReady();
+                    else img.onload = onReady;
+                });
+
+                function startCanvasAnimation() {
+                    const canvas = document.createElement('canvas');
+                    canvas.id = 'twirls-canvas';
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    let W = window.innerWidth;
+                    let H = window.innerHeight;
+                    canvas.width = W * dpr;
+                    canvas.height = H * dpr;
+                    canvas.style.width = W + 'px';
+                    canvas.style.height = H + 'px';
+                    canvas.style.position = 'fixed';
+                    canvas.style.top = '0';
+                    canvas.style.left = '0';
+                    canvas.style.zIndex = '65'; // Below q-twirls text (70)
+                    canvas.style.pointerEvents = 'none';
+                    document.body.appendChild(canvas);
+                    
+                    const ctx = canvas.getContext('2d', { alpha: true });
+                    ctx.scale(dpr, dpr);
+
+                    window.addEventListener('resize', () => {
+                        W = window.innerWidth;
+                        H = window.innerHeight;
+                        canvas.width = W * dpr;
+                        canvas.height = H * dpr;
+                        canvas.style.width = W + 'px';
+                        canvas.style.height = H + 'px';
+                        ctx.scale(dpr, dpr);
+                    });
+
+                    const fullW = IMG_W + BORDER * 2;
+                    const fullH = IMG_H + BORDER * 2;
+                    const photoX = new Float64Array(TOTAL);
+                    const photoY = new Float64Array(TOTAL);
+                    const photoSpawn = new Float64Array(TOTAL);
+                    const photoImg = new Uint8Array(TOTAL);
+                    const photoRot = new Float64Array(TOTAL);
+
+                    const staggerDelay = SPAWN_WINDOW / TOTAL;
+
+                    const cols = 7;
+                    const rows = 6;
+                    const cellW = W / cols;
+                    const cellH = H / rows;
+
+                    const cells = [];
+                    for (let r = 0; r < rows; r++) {
+                        for (let c = 0; c < cols; c++) {
+                            cells.push({ c, r });
+                        }
+                    }
+                    for (let j = cells.length - 1; j > 0; j--) {
+                        const k = Math.floor(Math.random() * (j + 1));
+                        [cells[j], cells[k]] = [cells[k], cells[j]];
+                    }
+
+                    for (let n = 0; n < TOTAL; n++) {
+                        const cell = cells[n % cells.length];
+                        photoX[n] = cellW * cell.c + cellW / 2 + (Math.random() - 0.5) * cellW * 0.8;
+                        photoY[n] = cellH * cell.r + cellH / 2 + (Math.random() - 0.5) * cellH * 0.8;
+                        photoX[n] = Math.max(fullW / 2, Math.min(W - fullW / 2, photoX[n]));
+                        photoY[n] = Math.max(fullH / 2, Math.min(H - fullH / 2, photoY[n]));
+                        photoSpawn[n] = n * staggerDelay;
+                        photoImg[n] = n % allSrcs.length;
+                        photoRot[n] = (Math.random() - 0.5) * 0.6; 
+                    }
+
+                    for (let j = TOTAL - 1; j > 0; j--) {
+                        const k = Math.floor(Math.random() * (j + 1));
+                        const tmp = photoImg[j]; photoImg[j] = photoImg[k]; photoImg[k] = tmp;
+                    }
+
+                    const startTime = performance.now() / 1000;
+                    let animFrameId;
+
+                    function render() {
+                        const now = performance.now() / 1000 - startTime;
+                        ctx.clearRect(0, 0, W, H);
+
+                        for (let n = 0; n < TOTAL; n++) {
+                            const spawn = photoSpawn[n];
+                            const elapsed = now - spawn;
+
+                            if (elapsed < 0) continue;
+
+                            let alpha, scale;
+
+                            if (elapsed < ANIM_DURATION) {
+                                const t = elapsed / ANIM_DURATION;
+                                alpha = Math.min(1, elapsed / FADE_IN);
+                                scale = MIN_SCALE + (MAX_SCALE - MIN_SCALE) * (1 - Math.pow(1 - t, 3));
+                            } else {
+                                alpha = 1;
+                                scale = MAX_SCALE;
+                            }
+
+                            const drawW = fullW * scale;
+                            const drawH = fullH * scale;
+
+                            ctx.save();
+                            ctx.globalAlpha = alpha;
+                            ctx.translate(photoX[n], photoY[n]);
+                            ctx.rotate(photoRot[n]);
+                            ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                            ctx.shadowBlur = 15 * scale;
+                            ctx.shadowOffsetY = 5 * scale;
+                            ctx.drawImage(
+                                preRendered[photoImg[n]],
+                                -drawW / 2,
+                                -drawH / 2,
+                                drawW,
+                                drawH
+                            );
+                            ctx.restore();
+                        }
+
+                        ctx.globalAlpha = 1;
+                        animFrameId = requestAnimationFrame(render);
+                    }
+
+                    animFrameId = requestAnimationFrame(render);
+                    
+                    // Proceed to next page after a while
+                    setTimeout(() => {
+                        // The user can specify the next scene, or we can just redirect to the last.html
+                        // For now we leave it as is or fade out the body
+                        document.body.style.transition = "opacity 2s";
+                        document.body.style.opacity = "0";
+                        setTimeout(() => {
+                            window.location.href = "last.html";
+                        }, 2000);
+                    }, (SPAWN_WINDOW + ANIM_DURATION + 5) * 1000);
+                }
+            }
+
+        });
+    </script>
+</body>
+</html>
+

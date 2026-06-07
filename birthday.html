@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Cutieee!</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            /* Start with the same dark gradient as last.html */
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            background-attachment: fixed;
+            font-family: 'Fredoka One', cursive;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Bright overlay that will fade IN to reveal the party background */
+        #bright-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: linear-gradient(45deg, #ff9a9e, #fecfef, #a18cd1, #fbc2eb);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            z-index: 0;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .bday-text {
+            font-size: 8rem;
+            color: #fff;
+            text-shadow: 
+                0 0 10px #ff69b4,
+                0 0 20px #ff69b4,
+                0 0 40px #ff1493,
+                0 0 80px #ff1493;
+            text-align: center;
+            animation: pulse 2s infinite, float 4s ease-in-out infinite;
+            line-height: 1.2;
+            letter-spacing: 2px;
+            z-index: 10;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @media (max-width: 768px) {
+            .bday-text {
+                font-size: 4.5rem;
+            }
+        }
+
+        .side-smile {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="bright-overlay"></div>
+    <h1 class="bday-text" id="bday-typed"></h1>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Fade in body immediately (starts with dark bg, same as last.html)
+            setTimeout(() => {
+                requestAnimationFrame(() => {
+                    document.body.style.opacity = "1";
+                });
+            }, 300);
+
+            // Slowly fade IN the bright overlay to transition from dark to party
+            gsap.to("#bright-overlay", {
+                opacity: 1,
+                duration: 4.0,
+                delay: 1.5,
+                ease: "power2.inOut"
+            });
+
+            // Typing animation for birthday text
+            const bdayEl = document.getElementById('bday-typed');
+            const lines = ["Happy", "Birthday", "Cutieee!!!!!!!!!!!!!"];
+            let lineIdx = 0;
+            let charIdx = 0;
+
+            function typeBday() {
+                if (lineIdx >= lines.length) return;
+                if (charIdx < lines[lineIdx].length) {
+                    bdayEl.lastChild ? bdayEl.lastChild.textContent += lines[lineIdx][charIdx] : bdayEl.appendChild(document.createTextNode(lines[lineIdx][charIdx]));
+                    charIdx++;
+                    setTimeout(typeBday, 80);
+                } else {
+                    lineIdx++;
+                    charIdx = 0;
+                    if (lineIdx < lines.length) {
+                        bdayEl.appendChild(document.createElement('br'));
+                        bdayEl.appendChild(document.createTextNode(''));
+                        setTimeout(typeBday, 300);
+                    }
+                }
+            }
+            // Start typing after a short delay
+            setTimeout(typeBday, 1800);
+
+            // Endless Fireworks effect
+            function fireConfetti() {
+                const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+                function randomInRange(min, max) {
+                    return Math.random() * (max - min) + min;
+                }
+                const particleCount = Math.floor(randomInRange(30, 60));
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.1, 0.9), y: Math.random() - 0.2 } 
+                }));
+            }
+            
+            // Wait for the bright overlay to fade in before starting fireworks
+            setTimeout(() => {
+                setInterval(fireConfetti, 400);
+            }, 2000);
+        });
+    </script>
+</body>
+</html>

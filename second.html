@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Festival Memories</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Dancing+Script:wght@400..700&family=Outfit:wght@300;400;500&display=swap');
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-deep:    #080510;
+            --bg-mid:     #110d1f;
+            --accent-rose: #e8446d;
+            --accent-coral: #f7856e;
+            --accent-gold:  #f0c36d;
+            --accent-lilac: #c896f5;
+            --text-primary: #f5f0e8;
+            --text-muted:   #b8a9c9;
+        }
+
+        body {
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            font-family: 'Dancing Script', cursive;
+            overflow-x: hidden;
+        }
+
+        /* ─── Animated gradient canvas behind everything ─── */
+        .bg-canvas {
+            position: fixed; inset: 0;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse 70% 50% at 20% 50%, rgba(232,68,109,0.12), transparent),
+                radial-gradient(ellipse 60% 55% at 80% 30%, rgba(200,150,245,0.10), transparent),
+                radial-gradient(ellipse 50% 60% at 50% 80%, rgba(240,195,109,0.08), transparent),
+                var(--bg-deep);
+            animation: bgShift 20s ease-in-out infinite alternate;
+        }
+        @keyframes bgShift {
+            0%   { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(15deg); }
+        }
+
+        /* Noise texture overlay */
+        .noise {
+            position: fixed; inset: 0;
+            z-index: 1;
+            opacity: 0.035;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* Floating particles container */
+        #particles { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+        .particle {
+            position: absolute;
+            width: 4px; height: 4px;
+            border-radius: 50%;
+            background: var(--accent-gold);
+            opacity: 0;
+        }
+
+        /* Shimmer lines that streak across */
+        .shimmer-line {
+            position: fixed;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-lilac), transparent);
+            opacity: 0;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* ─── SECTION 1: Intro Quote ─── */
+        .section-intro {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .intro-quote {
+            font-size: clamp(2.4rem, 5vw, 4.5rem);
+            line-height: 1.55;
+            max-width: 900px;
+            opacity: 0;
+            color: var(--text-primary);
+            text-shadow: 0 0 40px rgba(232,68,109,0.25);
+        }
+
+        /* Decorative glow ring behind intro text */
+        .glow-ring {
+            position: absolute;
+            width: 600px; height: 600px;
+            border-radius: 50%;
+            border: 1px solid rgba(200,150,245,0.15);
+            top: 50%; left: 50%;
+            transform: translate(-50%,-50%) scale(0.6);
+            opacity: 0;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .glow-ring::after {
+            content: '';
+            position: absolute; inset: -2px;
+            border-radius: 50%;
+            border: 1px solid rgba(232,68,109,0.10);
+            animation: ringPulse 4s ease-in-out infinite;
+        }
+        @keyframes ringPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50%      { transform: scale(1.08); opacity: 0.5; }
+        }
+
+        /* ─── SECTION 2: Memory + Photos ─── */
+        .section-memory {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6rem 2rem;
+        }
+
+        /* Layout grid: images are placed in specific grid zones around center */
+        .memory-layout {
+            position: relative;
+            width: 100%;
+            max-width: 1300px;
+            min-height: 80vh;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+            grid-template-rows: auto auto auto;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        /* The text goes in the center column spanning the middle */
+        .memory-text-wrapper {
+            grid-column: 2 / 5;
+            grid-row: 2 / 3;
+            text-align: center;
+            z-index: 15;
+            padding: 2rem 1rem;
+            opacity: 0;
+        }
+
+        .memory-text {
+            font-family: 'Caveat', cursive;
+            font-size: clamp(1.8rem, 3vw, 2.8rem);
+            line-height: 1.65;
+            color: var(--text-primary);
+            text-shadow: 0 2px 20px rgba(0,0,0,0.9), 0 0 60px rgba(0,0,0,0.5);
+        }
+
+        /* ─── Collage Images ─── */
+        .photo-frame {
+            opacity: 0;
+            transform: scale(0) rotate(0deg);
+            z-index: 10;
+            cursor: pointer;
+            transition: z-index 0s;
+        }
+        .photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border: 3px solid rgba(255,255,255,0.85);
+            border-radius: 6px;
+            box-shadow:
+                0 8px 32px rgba(0,0,0,0.6),
+                0 0 0 1px rgba(255,255,255,0.08);
+            display: block;
+            transition: border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+        .photo-frame:hover img {
+            border-color: var(--accent-gold);
+            box-shadow:
+                0 12px 40px rgba(0,0,0,0.7),
+                0 0 20px rgba(240,195,109,0.3);
+        }
+
+        /* Grid placement for 9 photos around center text */
+        /* Row 1 — top row: 3 images */
+        .photo-1 { grid-column: 1; grid-row: 1; width: 180px; height: 240px; justify-self: center; }
+        .photo-2 { grid-column: 3; grid-row: 1; width: 160px; height: 220px; justify-self: center; }
+        .photo-3 { grid-column: 5; grid-row: 1; width: 180px; height: 240px; justify-self: center; }
+
+        /* Row 2 — middle row: 2 images on far left and far right */
+        .photo-4 { grid-column: 1; grid-row: 2; width: 170px; height: 230px; justify-self: center; align-self: center; }
+        .photo-5 { grid-column: 5; grid-row: 2; width: 170px; height: 230px; justify-self: center; align-self: center; }
+
+        /* Row 3 — bottom row: 4 images */
+        .photo-6 { grid-column: 1; grid-row: 3; width: 165px; height: 225px; justify-self: center; }
+        .photo-7 { grid-column: 2; grid-row: 3; width: 155px; height: 210px; justify-self: center; }
+        .photo-8 { grid-column: 4; grid-row: 3; width: 155px; height: 210px; justify-self: center; }
+        .photo-9 { grid-column: 5; grid-row: 3; width: 165px; height: 225px; justify-self: center; }
+
+        /* ─── Next Button ─── */
+        .next-container {
+            position: relative;
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            padding: 3rem 0 8rem 0;
+        }
+        #next-btn {
+            padding: 1rem 3.5rem;
+            font-size: 1.3rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 400;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--text-primary);
+            text-decoration: none;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 60px;
+            background: rgba(255,255,255,0.04);
+            backdrop-filter: blur(12px);
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        #next-btn::before {
+            content: '';
+            position: absolute; inset: 0;
+            border-radius: 60px;
+            background: linear-gradient(135deg, var(--accent-rose), var(--accent-coral), var(--accent-gold));
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            z-index: -1;
+        }
+        #next-btn:hover {
+            border-color: transparent;
+            box-shadow: 0 0 40px rgba(232,68,109,0.3);
+            transform: translateY(-2px);
+        }
+        #next-btn:hover::before { opacity: 0.2; }
+
+        /* ─── Responsive ─── */
+        @media (max-width: 900px) {
+            .memory-layout {
+                grid-template-columns: 1fr 1fr 1fr;
+                grid-template-rows: auto auto auto auto;
+            }
+            .memory-text-wrapper {
+                grid-column: 1 / 4;
+                grid-row: 2 / 3;
+            }
+            .photo-1 { grid-column: 1; grid-row: 1; width: 130px; height: 175px; }
+            .photo-2 { grid-column: 2; grid-row: 1; width: 120px; height: 165px; }
+            .photo-3 { grid-column: 3; grid-row: 1; width: 130px; height: 175px; }
+            .photo-4 { grid-column: 1; grid-row: 3; width: 125px; height: 170px; }
+            .photo-5 { grid-column: 3; grid-row: 3; width: 125px; height: 170px; }
+            .photo-6 { grid-column: 1; grid-row: 4; width: 120px; height: 165px; }
+            .photo-7 { grid-column: 2; grid-row: 3; width: 115px; height: 155px; }
+            .photo-8 { grid-column: 2; grid-row: 4; width: 115px; height: 155px; }
+            .photo-9 { grid-column: 3; grid-row: 4; width: 120px; height: 165px; }
+        }
+
+        @media (max-width: 520px) {
+            .memory-layout {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto;
+                gap: 0.8rem;
+            }
+            .memory-text-wrapper { grid-column: 1 / 3; }
+            .photo-1, .photo-2, .photo-3, .photo-4, .photo-5,
+            .photo-6, .photo-7, .photo-8, .photo-9 {
+                width: 110px !important;
+                height: 150px !important;
+                grid-column: auto; grid-row: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-canvas"></div>
+    <div class="noise"></div>
+    <div id="particles"></div>
+
+    <!-- Decorative shimmer lines -->
+    <div class="shimmer-line" id="shimmer1" style="top:20%; width:100vw;"></div>
+    <div class="shimmer-line" id="shimmer2" style="top:55%; width:100vw;"></div>
+    <div class="shimmer-line" id="shimmer3" style="top:80%; width:100vw;"></div>
+
+    <!-- ═══ SECTION 1: Intro Quote ═══ -->
+    <section class="section-intro" id="section-intro">
+        <div class="glow-ring" id="glow-ring"></div>
+        <div class="intro-quote" id="intro-quote">
+            I never used to care much about the holidays, but spending them with you and experiencing your excitement makes me want to celebrate everything.
+        </div>
+    </section>
+
+    <!-- ═══ SECTION 2: Memory + Scattered Photos ═══ -->
+    <section class="section-memory" id="section-memory">
+        <div class="memory-layout">
+
+            <!-- Row 1 -->
+            <div class="photo-frame photo-1">
+                <img data-src="./timeline-images/nav-photos/first.jpeg" alt="Memory">
+            </div>
+            <div class="photo-frame photo-2">
+                <img data-src="./timeline-images/nav-photos/second.jpeg" alt="Memory">
+            </div>
+            <div class="photo-frame photo-3">
+                <img data-src="./timeline-images/nav-photos/third.jpeg" alt="Memory">
+            </div>
+
+            <!-- Row 2: left image, CENTER TEXT, right image -->
+            <div class="photo-frame photo-4">
+                <img data-src="./timeline-images/nav-photos/fourht.jpeg" alt="Memory">
+            </div>
+
+            <div class="memory-text-wrapper" id="memory-text-wrapper">
+                <p class="memory-text" id="memory-text">
+                    Be it navratri, diwali, uttarayan or new year. Cant imagine celebrating any of these without you. You bring the joy in these festivals for me. I can never get bored of celebrating with you. The most excited i am is when we can celebrate something we love together.
+                </p>
+            </div>
+
+            <div class="photo-frame photo-5">
+                <img data-src="./timeline-images/nav-photos/fifth.jpeg" alt="Memory">
+            </div>
+
+            <!-- Row 3 -->
+            <div class="photo-frame photo-6">
+                <img data-src="./timeline-images/nav-photos/sixth.jpeg" alt="Memory">
+            </div>
+            <div class="photo-frame photo-7">
+                <img data-src="./timeline-images/nav-photos/seventh.jpeg" alt="Memory">
+            </div>
+            <div class="photo-frame photo-8">
+                <img data-src="./timeline-images/nav-photos/eight.jpeg" alt="Memory">
+            </div>
+            <div class="photo-frame photo-9">
+                <img data-src="./timeline-images/nav-photos/ninth.jpeg" alt="Memory">
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ═══ Next Button ═══ -->
+    <div class="next-container">
+        <a href="third.html" id="next-btn">Next &rarr;</a>
+    </div>
+
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        // Force scroll to top on page load/refresh
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        window.scrollTo(0, 0);
+
+        /* ═══════════════════════════════════════════
+           SMOOTH SCROLL
+        ═══════════════════════════════════════════ */
+        const lenis = new Lenis({
+            duration: 1.8,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            smooth: true,
+        });
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+
+        gsap.registerPlugin(ScrollTrigger);
+
+        /* ═══════════════════════════════════════════
+           PARTICLE SYSTEM — little floating sparks
+        ═══════════════════════════════════════════ */
+        function spawnParticles() {
+            const container = document.getElementById('particles');
+            const colors = ['#e8446d','#f7856e','#f0c36d','#c896f5','#ffffff'];
+            for (let i = 0; i < 40; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = gsap.utils.random(0, 100) + '%';
+                p.style.top  = gsap.utils.random(0, 100) + '%';
+                p.style.width = p.style.height = gsap.utils.random(2, 6) + 'px';
+                p.style.background = gsap.utils.random(colors);
+                container.appendChild(p);
+
+                gsap.to(p, {
+                    opacity: gsap.utils.random(0.2, 0.6),
+                    y: gsap.utils.random(-120, -300),
+                    x: gsap.utils.random(-60, 60),
+                    duration: gsap.utils.random(6, 14),
+                    delay: gsap.utils.random(0, 8),
+                    repeat: -1,
+                    ease: "none",
+                    onRepeat: function() {
+                        gsap.set(p, {
+                            x: 0, y: 0,
+                            left: gsap.utils.random(0, 100) + '%',
+                            top:  gsap.utils.random(60, 110) + '%'
+                        });
+                    }
+                });
+            }
+        }
+
+        /* ═══════════════════════════════════════════
+           SHIMMER LINES — horizontal streaks
+        ═══════════════════════════════════════════ */
+        function animateShimmers() {
+            document.querySelectorAll('.shimmer-line').forEach((line, i) => {
+                gsap.fromTo(line,
+                    { x: '-100%', opacity: 0 },
+                    {
+                        x: '100%', opacity: 0.3,
+                        duration: gsap.utils.random(3, 5),
+                        delay: gsap.utils.random(2, 6) + i * 3,
+                        repeat: -1,
+                        repeatDelay: gsap.utils.random(8, 14),
+                        ease: "power1.inOut"
+                    }
+                );
+            });
+        }
+
+        /* ═══════════════════════════════════════════
+           MAIN ANIMATION SEQUENCE
+        ═══════════════════════════════════════════ */
+        window.addEventListener('load', () => {
+            spawnParticles();
+            animateShimmers();
+
+            // ── Glow ring entrance ──
+            gsap.to('#glow-ring', {
+                opacity: 1, scale: 1,
+                duration: 2.5, ease: "power2.out", delay: 0.3
+            });
+            // Glow ring slow spin
+            gsap.to('#glow-ring', {
+                rotation: 360, duration: 60,
+                repeat: -1, ease: "none"
+            });
+
+            // ── 1. Type the intro quote ──
+            const introEl = document.getElementById('intro-quote');
+            const introText = introEl.textContent.trim();
+            introEl.textContent = '';
+            gsap.to(introEl, { opacity: 1, duration: 0.3 });
+
+            let idx = 0;
+            function typeIntro() {
+                if (idx < introText.length) {
+                    introEl.textContent += introText.charAt(idx);
+                    idx++;
+                    setTimeout(typeIntro, 38);
+                } else {
+                    // Gentle float after typing
+                    gsap.to(introEl, {
+                        y: -8, duration: 3,
+                        yoyo: true, repeat: -1,
+                        ease: "sine.inOut"
+                    });
+
+                    // Auto-scroll to the memory section after a pause
+                    setTimeout(() => {
+                        // Fade out intro gently
+                        gsap.to('#glow-ring', { opacity: 0, duration: 1.5 });
+                        gsap.to(introEl, {
+                            opacity: 0.3, scale: 0.95,
+                            duration: 1.5, ease: "power2.in"
+                        });
+
+                        lenis.scrollTo('#section-memory', { duration: 3 });
+                    }, 2200);
+                }
+            }
+            setTimeout(typeIntro, 600);
+
+            // ── 2. Section 2: Photos pop in + memory text types ──
+            const memEl = document.getElementById('memory-text');
+            const memFull = memEl.textContent.trim();
+            memEl.textContent = '';
+
+            ScrollTrigger.create({
+                trigger: '#section-memory',
+                start: 'top 50%',
+                once: true,
+                onEnter: () => {
+                    const frames = gsap.utils.toArray('.photo-frame');
+
+                    // Set src for lazy loaded images to start downloading them
+                    frames.forEach(frame => {
+                        const img = frame.querySelector('img');
+                        if (img && img.dataset.src) {
+                            img.src = img.dataset.src;
+                        }
+                    });
+
+                    // Pop in every photo with joyful stagger + random rotation
+                    frames.forEach((frame, i) => {
+                        const randomRot = gsap.utils.random(-18, 18);
+                        gsap.to(frame, {
+                            opacity: 1,
+                            scale: 1,
+                            rotation: randomRot,
+                            duration: 1,
+                            delay: 0.15 * i + 0.3,
+                            ease: "back.out(1.6)"
+                        });
+
+                        // Continuous gentle floating for each photo (unique)
+                        gsap.to(frame, {
+                            y: gsap.utils.random(-10, 10),
+                            x: gsap.utils.random(-8, 8),
+                            rotation: randomRot + gsap.utils.random(-6, 6),
+                            duration: gsap.utils.random(3, 5),
+                            delay: 1.5 + 0.15 * i,
+                            yoyo: true,
+                            repeat: -1,
+                            ease: "sine.inOut"
+                        });
+                    });
+
+                    // Hover amplification
+                    frames.forEach(frame => {
+                        frame.addEventListener('mouseenter', () => {
+                            gsap.to(frame, {
+                                scale: 1.12, zIndex: 50,
+                                duration: 0.35, ease: "power2.out"
+                            });
+                        });
+                        frame.addEventListener('mouseleave', () => {
+                            gsap.to(frame, {
+                                scale: 1, zIndex: 10,
+                                duration: 0.35, ease: "power2.out"
+                            });
+                        });
+                    });
+
+                    // Reveal memory text wrapper, then type
+                    gsap.to('#memory-text-wrapper', { opacity: 1, duration: 0.8, delay: 0.5 });
+
+                    let mi = 0;
+                    function typeMem() {
+                        if (mi < memFull.length) {
+                            memEl.textContent += memFull.charAt(mi);
+                            mi++;
+                            setTimeout(typeMem, 32);
+                        } else {
+                            // Show next button after typing finishes
+                            gsap.to('#next-btn', {
+                                opacity: 1, y: 0,
+                                duration: 1.2,
+                                ease: "power3.out",
+                                delay: 0.6
+                            });
+                        }
+                    }
+                    setTimeout(typeMem, 1200);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

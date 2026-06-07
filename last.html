@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To the girl...</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Dancing+Script:wght@400..700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            background-attachment: fixed;
+            font-family: 'Caveat', cursive;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fdfdfd;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .scene-container {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+            max-width: 90vw;
+            margin: auto;
+            z-index: 10;
+        }
+
+        .heading {
+            font-family: 'Dancing Script', cursive;
+            font-size: calc(5.5rem + 5px);
+            line-height: 1.3;
+            text-shadow: 3px 3px 10px rgba(0,0,0,0.5);
+            font-weight: bold;
+        }
+
+        .paragraph {
+            font-family: 'Caveat', cursive;
+            font-size: 2.2rem;
+            line-height: 1.5;
+            margin-top: 2rem;
+            max-width: 850px;
+            font-weight: 500;
+            /* Premium Glassmorphism */
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fdfdfd;
+            padding: 2rem 3rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            text-shadow: 1px 1px 5px rgba(0,0,0,0.5);
+        }
+
+        .phase2-text {
+            color: #ffb6c1; /* Beautiful pink */
+            font-weight: 700;
+            font-size: 2.4rem;
+            /* Darker glass for phase 2 to contrast with bright photos */
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 182, 193, 0.3);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 20; 
+        }
+
+        .p3-line {
+            font-family: 'Dancing Script', cursive;
+            font-size: calc(4rem + 5px);
+            margin-bottom: 1.5rem;
+            text-shadow: 3px 3px 10px rgba(147, 51, 234, 0.5);
+        }
+
+        /* Typewriter cursor */
+        .cursor {
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.2em;
+            font-weight: bold;
+            animation: blink 0.8s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        #space-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #0b0f19;
+            opacity: 0;
+            z-index: 1;
+            pointer-events: none;
+            transition: opacity 2s ease-in-out;
+        }
+
+        @media (max-width: 768px) {
+            .heading { font-size: calc(3.5rem + 5px); }
+            .paragraph { font-size: 1.4rem; padding: 1rem 1.5rem; }
+            .phase2-text { font-size: 1.5rem; }
+            .p3-line { font-size: calc(2.5rem + 5px); }
+        }
+    </style>
+</head>
+<body>
+    <div id="space-overlay"></div>
+    
+    <span class="cursor" id="main-cursor">|</span>
+
+    <!-- Phase 1 -->
+    <div class="scene-container" id="phase1" style="visibility: visible;">
+        <h1 class="heading" id="p1-heading"></h1>
+        <p class="paragraph" id="p1-para" style="display: none;"></p>
+    </div>
+
+    <!-- Phase 2 -->
+    <div class="scene-container" id="phase2" style="visibility: hidden; z-index: 20;">
+        <p class="paragraph phase2-text" id="p2-para" style="display: none;"></p>
+    </div>
+
+    <!-- Phase 3 -->
+    <div class="scene-container" id="phase3" style="visibility: hidden;">
+        <h1 class="p3-line" id="p3-line1"></h1>
+        <h1 class="p3-line" id="p3-line2"></h1>
+        <h1 class="p3-line" id="p3-line3"></h1>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            requestAnimationFrame(() => {
+                document.body.style.opacity = "1";
+            });
+            setTimeout(startPhase1, 1500);
+        });
+
+        // Texts
+        const t1_h = "Maybe its becuase of everything...";
+        const t1_p = "Its because I love you for you. You are the most important person in my life, my bestfriend as well as the best girlfriend. I would want to spent every moment with you, you brighten up my day and life. Maybe there are days that you feel that i dont love you but...";
+
+        const t2_p = "I just want you to know, you are the one that takes the most space in my phone, the one i talk to most, the one i want to listen to the most, the one who has seen me cry and broken down more then anyone else, the one who takes the most space in my heart💕. There is nothing more i would want then having you being the most important part of my life. Your importance is not something i can measure.";
+
+        const t3_1 = "May you never have to celebrate your birthday alone....";
+        const t3_2 = "May you never cry over someone( Probably not gonna happen, very emotional you are )....";
+        const t3_3 = "To the girl i love the most....❤️❤️";
+
+        function typeText(elementId, text, speed, callback) {
+            let i = 0;
+            const element = document.getElementById(elementId);
+            const cursor = document.getElementById("main-cursor");
+            element.appendChild(cursor);
+            cursor.style.display = "inline";
+            
+            const chars = [...text];
+            
+            function type() {
+                if (i < chars.length) {
+                    cursor.insertAdjacentText('beforebegin', chars[i]);
+                    i++;
+                    setTimeout(type, speed);
+                } else {
+                    if (callback) callback();
+                }
+            }
+            type();
+        }
+
+        function startPhase1() {
+            typeText("p1-heading", t1_h, 80, () => {
+                setTimeout(() => {
+                    document.getElementById("p1-para").style.display = "block";
+                    typeText("p1-para", t1_p, 40, () => {
+                        document.getElementById("main-cursor").style.display = "none";
+                        setTimeout(startPhase2Sequence, 3500);
+                    });
+                }, 800);
+            });
+        }
+
+        function startPhase2Sequence() {
+            // Fade out phase 1
+            gsap.to("#phase1", {
+                opacity: 0, 
+                duration: 1.5,
+                onComplete: () => {
+                    document.getElementById("phase1").style.visibility = "hidden";
+                    // start typing phase 2
+                    document.getElementById("phase2").style.visibility = "visible";
+                    setTimeout(startPhase2Typing, 500);
+                }
+            });
+            
+            // Smoothly fade background to dark space color
+            gsap.to("#space-overlay", {
+                opacity: 1,
+                duration: 2.0,
+                delay: 0.5
+            });
+
+            // Start rendering photos continuously
+            spawnPhotos();
+        }
+
+        function startPhase2Typing() {
+            document.getElementById("p2-para").style.display = "block";
+            typeText("p2-para", t2_p, 40, () => {
+                document.getElementById("main-cursor").style.display = "none";
+                setTimeout(() => {
+                    gsap.to("#phase2", {
+                        opacity: 0,
+                        duration: 1.5,
+                        onComplete: () => {
+                            document.getElementById("phase2").style.visibility = "hidden";
+                            // Cancel animation of photos, fade them out
+                            fadePhotos();
+                            // start typing phase 3
+                            document.getElementById("phase3").style.visibility = "visible";
+                            setTimeout(startPhase3, 1500);
+                        }
+                    });
+                }, 5000); // Wait 5 seconds after typing finishes to admire
+            });
+        }
+
+        function startPhase3() {
+            typeText("p3-line1", t3_1, 60, () => {
+                setTimeout(() => {
+                    gsap.to("#p3-line1", { opacity: 0, duration: 1, onComplete: () => {
+                        document.getElementById("p3-line1").style.display = "none";
+                        typeText("p3-line2", t3_2, 60, () => {
+                            setTimeout(() => {
+                                gsap.to("#p3-line2", { opacity: 0, duration: 1, onComplete: () => {
+                                    document.getElementById("p3-line2").style.display = "none";
+                                    typeText("p3-line3", t3_3, 80, () => {
+                                        document.getElementById("main-cursor").style.display = "none";
+                                        setTimeout(() => {
+                                            document.body.style.opacity = "0"; // fade out
+                                            setTimeout(() => {
+                                                window.location.href = "birthday.html";
+                                            }, 1500);
+                                        }, 3000);
+                                    });
+                                }});
+                            }, 1500);
+                        });
+                    }});
+                }, 1500);
+            });
+        }
+
+        let stopPhotos = false;
+
+        function fadePhotos() {
+            stopPhotos = true;
+            gsap.to("canvas", { opacity: 0, duration: 2 });
+            gsap.to("#space-overlay", { opacity: 0, duration: 2 });
+        }
+
+        function spawnPhotos() {
+            /* ── All images from the Flowing folder ── */
+            const allPhotoSrcs = [
+                './timeline-images/memory-lane/Flowing/1.webp',
+                './timeline-images/memory-lane/Flowing/1(1).webp',
+                './timeline-images/memory-lane/Flowing/2.webp',
+                './timeline-images/memory-lane/Flowing/2(1).webp',
+                './timeline-images/memory-lane/Flowing/3.webp',
+                './timeline-images/memory-lane/Flowing/3(1).webp',
+                './timeline-images/memory-lane/Flowing/4.webp',
+                './timeline-images/memory-lane/Flowing/4(1).webp',
+                './timeline-images/memory-lane/Flowing/5.webp',
+                './timeline-images/memory-lane/Flowing/5(1).webp',
+                './timeline-images/memory-lane/Flowing/6.webp',
+                './timeline-images/memory-lane/Flowing/6(1).webp',
+                './timeline-images/memory-lane/Flowing/7.webp',
+                './timeline-images/memory-lane/Flowing/7(1).webp',
+                './timeline-images/memory-lane/Flowing/8.webp',
+                './timeline-images/memory-lane/Flowing/8(1).webp',
+                './timeline-images/memory-lane/Flowing/9.webp',
+                './timeline-images/memory-lane/Flowing/9(1).webp',
+                './timeline-images/memory-lane/Flowing/10.webp',
+                './timeline-images/memory-lane/Flowing/10(1).webp',
+                './timeline-images/memory-lane/Flowing/11.webp',
+                './timeline-images/memory-lane/Flowing/11(1).webp',
+                './timeline-images/memory-lane/Flowing/12.webp',
+                './timeline-images/memory-lane/Flowing/12(1).webp',
+                './timeline-images/memory-lane/Flowing/13.webp',
+                './timeline-images/memory-lane/Flowing/13(1).webp',
+                './timeline-images/memory-lane/Flowing/14.webp',
+                './timeline-images/memory-lane/Flowing/14(1).webp',
+                './timeline-images/memory-lane/Flowing/15.webp',
+                './timeline-images/memory-lane/Flowing/15(1).webp',
+                './timeline-images/memory-lane/Flowing/16.webp',
+                './timeline-images/memory-lane/Flowing/16(1).webp',
+                './timeline-images/memory-lane/Flowing/17.webp',
+                './timeline-images/memory-lane/Flowing/17(1).webp',
+                './timeline-images/memory-lane/Flowing/18.webp',
+                './timeline-images/memory-lane/Flowing/18(1).webp',
+                './timeline-images/memory-lane/Flowing/19.webp',
+                './timeline-images/memory-lane/Flowing/19(1).webp',
+                './timeline-images/memory-lane/Flowing/20.webp',
+                './timeline-images/memory-lane/Flowing/21.webp',
+                './timeline-images/memory-lane/Flowing/22.webp',
+                './timeline-images/memory-lane/Flowing/first.webp',
+                './timeline-images/memory-lane/Flowing/first(1).webp',
+                './timeline-images/memory-lane/Flowing/second.webp',
+                './timeline-images/memory-lane/Flowing/second(1).webp',
+                './timeline-images/memory-lane/Flowing/third.webp',
+                './timeline-images/memory-lane/Flowing/third(1).webp',
+                './timeline-images/memory-lane/Flowing/fourth.webp',
+                './timeline-images/memory-lane/Flowing/fourht.webp',
+                './timeline-images/memory-lane/Flowing/fifth.webp',
+                './timeline-images/memory-lane/Flowing/fifth(1).webp',
+                './timeline-images/memory-lane/Flowing/sixth.webp',
+                './timeline-images/memory-lane/Flowing/sixth(1).webp',
+                './timeline-images/memory-lane/Flowing/seventh.webp',
+                './timeline-images/memory-lane/Flowing/eight.webp',
+                './timeline-images/memory-lane/Flowing/ninth.webp',
+            ];
+
+            const TOTAL_SRCS = allPhotoSrcs.length; // 65
+
+            const isMobile = window.innerWidth <= 768;
+            const SIZE = isMobile ? 160 : 260;
+            const RADIUS = 14;
+            const TOTAL = 60; // Active photo slots on screen at once
+            const ANIM_DURATION = 6.0;
+            const FADE_IN = 1.2;
+            const FADE_OUT = 1.2;
+            const MAX_SCALE = 1.4;
+            const MIN_SCALE = 0.08;
+
+            /* ── Progressive image loading ──
+               Load images in batches of 8 to avoid blocking the main thread.
+               Start canvas animation as soon as the first batch is ready. */
+            const preRendered = [];
+            let animStarted = false;
+            // nextImgIndex removed; using shuffled order for image selection
+
+            function preRenderImage(img, idx) {
+                const oCanvas = document.createElement('canvas');
+                oCanvas.width = SIZE;
+                oCanvas.height = SIZE;
+                const oCtx = oCanvas.getContext('2d');
+                oCtx.beginPath();
+                if (oCtx.roundRect) oCtx.roundRect(0, 0, SIZE, SIZE, RADIUS);
+                else oCtx.rect(0, 0, SIZE, SIZE);
+                oCtx.clip();
+                const ratio = Math.max(SIZE / img.naturalWidth, SIZE / img.naturalHeight);
+                const sW = SIZE / ratio;
+                const sH = SIZE / ratio;
+                const sX = (img.naturalWidth - sW) / 2;
+                const sY = (img.naturalHeight - sH) / 2;
+                oCtx.drawImage(img, sX, sY, sW, sH, 0, 0, SIZE, SIZE);
+                preRendered[idx] = oCanvas;
+            }
+
+            const BATCH_SIZE = 8;
+            let batchStart = 0;
+
+            function loadBatch() {
+                const end = Math.min(batchStart + BATCH_SIZE, TOTAL_SRCS);
+                let batchLoaded = 0;
+                const batchTarget = end - batchStart;
+
+                for (let i = batchStart; i < end; i++) {
+                    const img = new Image();
+                    img.src = allPhotoSrcs[i];
+                    const idx = i;
+                    const onReady = () => {
+                        preRenderImage(img, idx);
+                        batchLoaded++;
+                        if (batchLoaded === batchTarget) {
+                            if (!animStarted) {
+                                animStarted = true;
+                                startCanvasAnimation();
+                            }
+                            batchStart = end;
+                            if (batchStart < TOTAL_SRCS) {
+                                // Load next batch after a short breather
+                                setTimeout(loadBatch, 100);
+                            }
+                        }
+                    };
+                    if (img.complete && img.naturalWidth > 0) onReady();
+                    else { img.onload = onReady; img.onerror = onReady; }
+                }
+            }
+            loadBatch();
+
+            /* ── Shuffled index list for variety ── */
+            function buildShuffledOrder() {
+                const available = [];
+                for (let i = 0; i < TOTAL_SRCS; i++) {
+                    if (preRendered[i]) available.push(i);
+                }
+                // Fisher-Yates
+                for (let j = available.length - 1; j > 0; j--) {
+                    const k = Math.floor(Math.random() * (j + 1));
+                    [available[j], available[k]] = [available[k], available[j]];
+                }
+                return available;
+            }
+
+            let shuffled = [];
+            let shuffledIdx = 0;
+
+            function getNextImgIndex() {
+                // Rebuild shuffled list when exhausted or when new images loaded
+                if (shuffledIdx >= shuffled.length) {
+                    shuffled = buildShuffledOrder();
+                    shuffledIdx = 0;
+                }
+                return shuffled[shuffledIdx++];
+            }
+
+            function startCanvasAnimation() {
+                const canvas = document.createElement('canvas');
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                let W = window.innerWidth;
+                let H = window.innerHeight;
+                canvas.width = W * dpr;
+                canvas.height = H * dpr;
+                canvas.style.width = W + 'px';
+                canvas.style.height = H + 'px';
+                canvas.style.position = 'fixed';
+                canvas.style.top = '0';
+                canvas.style.left = '0';
+                canvas.style.zIndex = '5';
+                canvas.style.pointerEvents = 'none';
+                document.body.appendChild(canvas);
+                const ctx = canvas.getContext('2d', { alpha: true });
+                ctx.scale(dpr, dpr);
+
+                window.addEventListener('resize', () => {
+                    W = window.innerWidth;
+                    H = window.innerHeight;
+                    canvas.width = W * dpr;
+                    canvas.height = H * dpr;
+                    canvas.style.width = W + 'px';
+                    canvas.style.height = H + 'px';
+                    ctx.scale(dpr, dpr);
+                });
+
+                const photoX = new Float64Array(TOTAL);
+                const photoY = new Float64Array(TOTAL);
+                const photoSpawn = new Float64Array(TOTAL);
+                const photoImg = new Uint16Array(TOTAL); // Uint16 to hold 65 image indices
+
+                // Initialize all photo slots staggered across the duration
+                for (let n = 0; n < TOTAL; n++) {
+                    spawnSinglePhoto(n, performance.now() / 1000 + (n / TOTAL) * ANIM_DURATION);
+                }
+
+                function spawnSinglePhoto(n, time) {
+                    // Spread across full viewport with some edge padding
+                    photoX[n] = (0.05 + Math.random() * 0.9) * W;
+                    photoY[n] = (0.05 + Math.random() * 0.9) * H;
+                    photoSpawn[n] = time;
+                    photoImg[n] = getNextImgIndex();
+                }
+
+                const halfSize = SIZE / 2;
+                let animFrameId;
+
+                function render() {
+                    if (stopPhotos) {
+                        const canvasOpacity = gsap.getProperty(canvas, "opacity");
+                        if (canvasOpacity <= 0) {
+                            canvas.remove();
+                            return;
+                        }
+                    }
+
+                    const now = performance.now() / 1000;
+                    ctx.clearRect(0, 0, W, H);
+
+                    for (let n = 0; n < TOTAL; n++) {
+                        const elapsed = now - photoSpawn[n];
+
+                        if (elapsed < 0) continue;
+
+                        if (elapsed > ANIM_DURATION) {
+                            if (!stopPhotos) {
+                                spawnSinglePhoto(n, now + Math.random() * 0.3);
+                            }
+                            continue;
+                        }
+
+                        const imgIdx = photoImg[n];
+                        if (!preRendered[imgIdx]) continue; // Not loaded yet
+
+                        let alpha;
+                        if (elapsed < FADE_IN) {
+                            alpha = elapsed / FADE_IN;
+                        } else if (elapsed > ANIM_DURATION - FADE_OUT) {
+                            alpha = (ANIM_DURATION - elapsed) / FADE_OUT;
+                        } else {
+                            alpha = 1;
+                        }
+
+                        const t = elapsed / ANIM_DURATION;
+                        const scale = MIN_SCALE + (MAX_SCALE - MIN_SCALE) * t * t;
+
+                        const scaledHalf = halfSize * scale;
+
+                        if (!stopPhotos) {
+                            ctx.globalAlpha = alpha;
+                        } else {
+                            ctx.globalAlpha = alpha * gsap.getProperty(canvas, "opacity");
+                        }
+
+                        ctx.drawImage(
+                            preRendered[imgIdx],
+                            photoX[n] - scaledHalf,
+                            photoY[n] - scaledHalf,
+                            SIZE * scale,
+                            SIZE * scale
+                        );
+                    }
+
+                    ctx.globalAlpha = 1;
+                    animFrameId = requestAnimationFrame(render);
+                }
+
+                animFrameId = requestAnimationFrame(render);
+            }
+        }
+    </script>
+</body>
+</html>

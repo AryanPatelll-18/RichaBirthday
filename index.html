@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link rel="preload" as="image" href="./flowing-images/1.webp">
+    <link rel="preload" as="image" href="./flowing-images/2.webp">
+    <link rel="preload" as="image" href="./flowing-images/3.webp">
+    <link rel="preload" as="image" href="./flowing-images/4.webp">
+    <link rel="stylesheet" href="style.css">
+    <!-- Confetti script -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Do you know what today is?</h1><br>
+        <!-- <div class="greeting"></div> -->
+        <button id="btn-yes" class="cta-button">Yes</button>
+        <button id="btn-no" class="cta-button">No?????</button>
+    </div>
+
+    <!-- Bottom left bouncing image -->
+    <img src="./load-images/side-smile-background.png" alt="Smile Background" class="bottom-left-image">
+    <!-- Bottom right mirrored bouncing image -->
+    <img src="./load-images/side-smile-background.png" alt="Smile Background Mirrored" class="bottom-right-image">
+
+    <!-- Sentimental Transition Overlay -->
+    <div id="transition-overlay" style="display: none; opacity: 0; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: black; z-index: 100; align-items: center; justify-content: center;">
+        <div id="sentimental-text" style="opacity: 0; transform: translateY(20px); color: white; font-family: 'Dancing Script', cursive; font-size: 4rem; letter-spacing: 4px; font-weight: normal; text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);">Do you know why you are sooo important to me ?</div>
+    </div>
+
+    <script src="script.js">
+
+    </script>
+</body>
+
+</html>
